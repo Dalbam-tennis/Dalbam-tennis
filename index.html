@@ -3920,12 +3920,33 @@
       }
     }
 
+   const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyA19JRBNbyMKoH57sbJLj1tNoKZhUBwv7I",
+      authDomain: "dalbam-tennis.firebaseapp.com",
+      projectId: "dalbam-tennis",
+      storageBucket: "dalbam-tennis.firebasestorage.app",
+      messagingSenderId: "474462104368",
+      appId: "1:474462104368:web:6419a478071f0df3fb36f5",
+      measurementId: "G-TW1ZHMF1DV"
+    };
+
     async function initCloudSyncIfConfigured() {
       const rawCfg = localStorage.getItem(FIREBASE_CFG_STORAGE_KEY);
       const badge = document.getElementById('cloud-sync-status-badge');
       const cfgArea = document.getElementById('input-firebase-config');
       if (cfgArea && rawCfg) cfgArea.value = rawCfg;
-      if (!rawCfg) {
+
+      let cfg = DEFAULT_FIREBASE_CONFIG;
+      if (rawCfg && rawCfg.trim()) {
+        try {
+          cfg = JSON.parse(rawCfg);
+        } catch (parseErr) {
+          console.warn('저장된 Firebase JSON 파싱 실패, 기본 설정 사용:', parseErr);
+          cfg = DEFAULT_FIREBASE_CONFIG;
+        }
+      }
+
+      if (!cfg || !cfg.projectId || !cfg.apiKey) {
         if (badge) {
           badge.textContent = '미연결 (로컬)';
           badge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
@@ -3934,9 +3955,6 @@
       }
 
       try {
-        const cfg = JSON.parse(rawCfg);
-        if (!cfg || !cfg.projectId || !cfg.apiKey) return;
-
         const [{ initializeApp, getApps }, { getFirestore, doc, onSnapshot, setDoc }] = await Promise.all([
           import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
           import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'),
