@@ -278,10 +278,10 @@
               <button
                 id="btn-go-attendees"
                 type="button"
-                class="admin-only inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs transition"
+                class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs transition"
               >
                 <i data-lucide="users" class="w-3.5 h-3.5 text-emerald-700"></i>
-                <span>회원 관리</span>
+                <span>회원 목록</span>
               </button>
             </div>
           </div>
@@ -515,14 +515,17 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
-              클럽 전체 회원 명단 관리 (최대 50명)
+              클럽 전체 회원 명단 (최대 50명)
             </h2>
-            <p class="text-xs text-slate-500 mt-0.5">
+            <p class="admin-only text-xs text-slate-500 mt-0.5">
               신규 회원을 등록하면 이름 가나다순으로 자동 정렬되며, 성별(남/여)·등급(대기/A조/B조/C조) 및 초기 Elo를 관리할 수 있습니다.
+            </p>
+            <p class="member-only text-xs text-slate-500 mt-0.5">
+              회원모드에서는 전체 회원 목록과 등급·Elo 현황을 조회할 수 있습니다. (등록·수정·삭제는 관리자 전용)
             </p>
           </div>
           <div class="flex items-center gap-2">
-            <button id="btn-auto-assign-grades-member" type="button" class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 transition">
+            <button id="btn-auto-assign-grades-member" type="button" class="admin-only inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 transition">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
               <span>누적랭킹 등급 자동배정 (30/30/40%)</span>
             </button>
@@ -581,7 +584,7 @@
                 <th class="py-2.5 px-1.5 sm:px-3 w-16 sm:w-20 text-center">성별</th>
                 <th class="py-2.5 px-1.5 sm:px-3 w-20 sm:w-24 text-center">등급</th>
                 <th class="py-2.5 px-1.5 sm:px-3 w-20 sm:w-24 text-center text-indigo-900">Elo</th>
-                <th class="py-2.5 px-1.5 sm:px-3 text-right w-11 sm:w-14">삭제</th>
+                <th class="admin-only py-2.5 px-1.5 sm:px-3 text-right w-11 sm:w-14">삭제</th>
               </tr>
             </thead>
             <tbody id="club-members-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -624,7 +627,7 @@
       <button
         type="button"
         data-nav="members"
-        class="admin-only bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-700 font-bold transition"
+        class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-700 font-bold transition"
       >
         <i data-lucide="users" class="w-5 h-5 shrink-0"></i>
         <span class="text-[11px] sm:text-xs">회원 관리</span>
@@ -1521,10 +1524,6 @@
     }
 
     function switchBottomTab(tabName) {
-      if (tabName === 'members' && !isAdminMode) {
-        showToast('회원 관리는 관리자만 이용할 수 있습니다.');
-        tabName = 'sessions';
-      }
       activeTab = tabName;
 
       document.getElementById('view-sessions').classList.toggle('hidden', tabName !== 'sessions');
@@ -3420,46 +3419,60 @@
         tr.innerHTML = `
           <td class="py-2 px-2 sm:px-3 text-center font-num text-xs font-bold text-slate-400">${idx + 1}</td>
           <td class="py-2 px-2 sm:px-3">
-            <input
-              type="text"
-              maxlength="12"
-              data-edit-member-name="${member.id}"
-              value="${escapeHtml(member.name)}"
-              class="input-edit-member-name w-full min-w-[64px] bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-emerald-500 rounded-lg px-1.5 sm:px-2 py-1 text-xs sm:text-sm font-extrabold text-slate-800 focus:outline-none"
-            />
+            ${
+              isAdminMode
+                ? `<input
+                    type="text"
+                    maxlength="12"
+                    data-edit-member-name="${member.id}"
+                    value="${escapeHtml(member.name)}"
+                    class="input-edit-member-name w-full min-w-[64px] bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-emerald-500 rounded-lg px-1.5 sm:px-2 py-1 text-xs sm:text-sm font-extrabold text-slate-800 focus:outline-none"
+                  />`
+                : `<span class="inline-block px-1.5 sm:px-2 py-1 text-xs sm:text-sm font-extrabold text-slate-800">${escapeHtml(member.name)}</span>`
+            }
           </td>
           <td class="py-2 px-1.5 sm:px-3 text-center">
-            <select
-              data-edit-member-gender="${member.id}"
-              class="select-edit-member-gender rounded-lg border border-slate-200 bg-white px-1.5 sm:px-2 py-1 text-xs font-bold ${
-                currentGender === '여' ? 'text-rose-700' : 'text-sky-800'
-              } focus:border-emerald-500 focus:outline-none"
-            >
-              ${['남', '여']
-                .map((g) => `<option value="${g}" ${currentGender === g ? 'selected' : ''}>${g}</option>`)
-                .join('')}
-            </select>
+            ${
+              isAdminMode
+                ? `<select
+                    data-edit-member-gender="${member.id}"
+                    class="select-edit-member-gender rounded-lg border border-slate-200 bg-white px-1.5 sm:px-2 py-1 text-xs font-bold ${
+                      currentGender === '여' ? 'text-rose-700' : 'text-sky-800'
+                    } focus:border-emerald-500 focus:outline-none"
+                  >
+                    ${['남', '여']
+                      .map((g) => `<option value="${g}" ${currentGender === g ? 'selected' : ''}>${g}</option>`)
+                      .join('')}
+                  </select>`
+                : `<span class="inline-block px-2 py-0.5 rounded-md text-xs font-bold ${
+                    currentGender === '여' ? 'bg-rose-50 text-rose-700' : 'bg-sky-50 text-sky-800'
+                  }">${escapeHtml(currentGender)}</span>`
+            }
           </td>
           <td class="py-2 px-1.5 sm:px-3 text-center">
-            <select
-              data-edit-member-grade="${member.id}"
-              class="select-edit-member-grade rounded-lg border border-slate-200 bg-white px-1.5 sm:px-2 py-1 text-xs font-bold text-slate-700 focus:border-emerald-500 focus:outline-none"
-            >
-              ${['대기', 'A조', 'B조', 'C조']
-                .map((g) => `<option value="${g}" ${member.grade === g ? 'selected' : ''}>${g}</option>`)
-                .join('')}
-            </select>
+            ${
+              isAdminMode
+                ? `<select
+                    data-edit-member-grade="${member.id}"
+                    class="select-edit-member-grade rounded-lg border border-slate-200 bg-white px-1.5 sm:px-2 py-1 text-xs font-bold text-slate-700 focus:border-emerald-500 focus:outline-none"
+                  >
+                    ${['대기', 'A조', 'B조', 'C조']
+                      .map((g) => `<option value="${g}" ${member.grade === g ? 'selected' : ''}>${g}</option>`)
+                      .join('')}
+                  </select>`
+                : `<span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-xs font-bold text-slate-700">${escapeHtml(member.grade)}</span>`
+            }
           </td>
           <td class="py-2 px-1.5 sm:px-3 text-center font-num whitespace-nowrap">
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold border ${tierInfo.badgeClass}">
               ${currentElo}
             </span>
           </td>
-          <td class="py-2 px-1.5 sm:px-3 text-right">
+          <td class="admin-only py-2 px-1.5 sm:px-3 text-right">
             <button
               type="button"
               data-remove-member="${member.id}"
-              class="admin-only btn-remove-member p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+              class="btn-remove-member p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
               title="회원 삭제"
             >
               <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -3471,6 +3484,7 @@
 
       document.querySelectorAll('.input-edit-member-name').forEach((inp) => {
         inp.addEventListener('change', (e) => {
+          if (!isAdminMode) return;
           const mid = e.target.dataset.editMemberName;
           const val = e.target.value.trim();
           const m = appState.members.find((item) => item.id === mid);
@@ -3486,6 +3500,7 @@
 
       document.querySelectorAll('.select-edit-member-gender').forEach((sel) => {
         sel.addEventListener('change', (e) => {
+          if (!isAdminMode) return;
           const mid = e.target.dataset.editMemberGender;
           const m = appState.members.find((item) => item.id === mid);
           if (m) {
@@ -3499,6 +3514,7 @@
 
       document.querySelectorAll('.select-edit-member-grade').forEach((sel) => {
         sel.addEventListener('change', (e) => {
+          if (!isAdminMode) return;
           const mid = e.target.dataset.editMemberGrade;
           const m = appState.members.find((item) => item.id === mid);
           if (m) {
@@ -3918,7 +3934,6 @@
       if (isAdminMode) {
         isAdminMode = false;
         sessionStorage.removeItem(ADMIN_SESSION_KEY);
-        if (activeTab === 'members') switchBottomTab('matches');
         applyRolePermissions();
         renderAll();
         showToast('회원 모드로 전환되었습니다.');
@@ -4297,6 +4312,10 @@
       });
 
       document.getElementById('btn-auto-assign-grades-member').addEventListener('click', () => {
+        if (!isAdminMode) {
+          showToast('등급 자동배정은 관리자만 가능합니다.');
+          return;
+        }
         autoAssignGradesByClubRanking(true);
       });
 
@@ -4730,54 +4749,46 @@
           }
         }
         const created = [];
-        dates.forEach((date) => {
-          const exists = appState.sessions.some(
-            (x) => x.date === date && x.timeSlot === timeSlotVal && x.courtName === courtNameVal && x.courtNo === courtNoVal
-          );
-          if (exists) return;
-          const id = `s_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-          appState.sessions.push({
+        dates.forEach((d, idx) => {
+          const id = `s_${Date.now()}_${idx}`;
+          const autoT = `${formatSessionDateWithWeekday(d)} ${courtNameVal} ${courtNoVal} (${getFormattedTimeSlot(true)})`;
+          created.push({
             id,
-            date,
+            date: d,
             courtName: courtNameVal,
             courtNo: courtNoVal,
             timeSlot: timeSlotVal,
-            title:
-              date === dateVal
-                ? titleVal
-                : `${formatSessionDateWithWeekday(date)} ${courtNameVal} ${courtNoVal} (${timeSlotVal.replace(/\s/g, '')})`,
+            title: idx === 0 && isTitleManuallyEdited ? titleVal : autoT,
             courts: defaultCourtsCount,
             gamesPerPlayer: 4,
             attendeeIds: [...initialAttendees],
             matches: [],
           });
-          created.push(id);
         });
-        if (!created.length) {
-          showToast('같은 날짜·시간·코트의 일정이 이미 등록되어 있습니다.');
-          return;
-        }
-        appState.activeSessionId = created[0];
+        appState.sessions.push(...created);
+        appState.activeSessionId = created[0].id;
         saveAppState();
         closeNewSession();
         switchBottomTab('matches');
         showToast(
-          repeatMonth
-            ? `이번 달 주간 일정 ${created.length}개가 등록되었습니다.`
-            : '새 일정이 등록되어 당일 일정 페이지로 이동했습니다!'
+          created.length > 1
+            ? `이번 달 같은 요일 일정 ${created.length}개가 추가되었습니다.`
+            : `${dateVal} ${courtNameVal} ${courtNoVal} 일정이 등록되었습니다.`
         );
       });
 
       document.getElementById('btn-delete-session').addEventListener('click', () => {
         if (appState.sessions.length <= 1) {
-          showToast('최소 1개의 모임 일정은 유지되어야 합니다.');
+          showToast('최소 1개 이상의 모임 일정이 필요합니다.');
           return;
         }
-        appState.sessions = appState.sessions.filter((s) => s.id !== appState.activeSessionId);
+        const cur = getActiveSession();
+        if (!cur) return;
+        appState.sessions = appState.sessions.filter((s) => s.id !== cur.id);
         appState.activeSessionId = appState.sessions[appState.sessions.length - 1].id;
         saveAppState();
         switchBottomTab('sessions');
-        showToast('선택된 일정이 삭제되었습니다.');
+        showToast('선택한 일정이 삭제되고 전체 일정 목록으로 이동했습니다.');
       });
 
       const shareModal = document.getElementById('share-modal');
@@ -4790,28 +4801,27 @@
         shareModal.classList.remove('flex');
       });
       document.getElementById('btn-copy-daily-report').addEventListener('click', () => {
-        copyTextSafe(buildDailyShareText(), '당일 대진결과 및 순위표가 복사되었습니다!');
+        const text = buildDailyShareText();
+        copyTextSafe(text, '당일 대진결과 + 순위표가 복사되었습니다!');
         shareModal.classList.add('hidden');
         shareModal.classList.remove('flex');
       });
       document.getElementById('btn-copy-club-report').addEventListener('click', () => {
-        copyTextSafe(buildClubShareText(), '클럽 전체 누적 랭킹 및 Elo가 복사되었습니다!');
+        const text = buildClubShareText();
+        copyTextSafe(text, '클럽 전체 누적 랭킹 + Elo가 복사되었습니다!');
         shareModal.classList.add('hidden');
         shareModal.classList.remove('flex');
       });
-      const copyCurrentRankBtn = document.getElementById('btn-copy-current-rank');
-      if (copyCurrentRankBtn) {
-        copyCurrentRankBtn.addEventListener('click', () => {
-          if (activeRankSubtab === 'daily') {
-            copyTextSafe(buildDailyShareText(), '당일 순위표가 클립보드에 복사되었습니다!');
-          } else {
-            copyTextSafe(buildClubShareText(), '클럽 누적 랭킹이 클립보드에 복사되었습니다!');
-          }
-        });
-      }
 
       const backupModal = document.getElementById('backup-modal');
       document.getElementById('btn-open-backup-modal').addEventListener('click', () => {
+        if (!isAdminMode) {
+          showToast('관리자 모드에서만 백업 및 설정을 열 수 있습니다.');
+          return;
+        }
+        const rawCfg = localStorage.getItem(FIREBASE_CFG_STORAGE_KEY) || '';
+        const area = document.getElementById('input-firebase-config');
+        if (area) area.value = rawCfg;
         backupModal.classList.remove('hidden');
         backupModal.classList.add('flex');
       });
@@ -4820,27 +4830,69 @@
         backupModal.classList.remove('flex');
       });
 
+      document.getElementById('btn-toggle-admin-mode').addEventListener('click', toggleAdminMode);
+
+      document.getElementById('btn-save-admin-pin').addEventListener('click', () => {
+        const inp = document.getElementById('input-new-admin-pin');
+        const val = inp.value.trim();
+        if (val.length < 4) {
+          showToast('비밀번호는 4자리 이상 입력해주세요.');
+          return;
+        }
+        localStorage.setItem(ADMIN_PIN_STORAGE_KEY, val);
+        inp.value = '';
+        showToast('관리자 비밀번호(PIN)가 변경되었습니다.');
+      });
+
+      document.getElementById('btn-save-firebase-config').addEventListener('click', async () => {
+        const area = document.getElementById('input-firebase-config');
+        const raw = area.value.trim();
+        if (!raw) {
+          showToast('Firebase 설정 JSON을 붙여넣어 주세요.');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed.apiKey || !parsed.projectId) {
+            showToast('apiKey와 projectId가 포함된 유효한 설정 JSON이어야 합니다.');
+            return;
+          }
+          localStorage.setItem(FIREBASE_CFG_STORAGE_KEY, JSON.stringify(parsed));
+          await initCloudSyncIfConfigured();
+          pushStateToCloud(true);
+          showToast('실시간 클라우드 DB가 연결되었습니다.');
+        } catch (err) {
+          showToast('JSON 형식이 올바르지 않습니다.');
+        }
+      });
+
+      document.getElementById('btn-clear-firebase-config').addEventListener('click', async () => {
+        localStorage.removeItem(FIREBASE_CFG_STORAGE_KEY);
+        document.getElementById('input-firebase-config').value = '';
+        await initCloudSyncIfConfigured();
+        showToast('클라우드 DB 연결이 해제되었습니다.');
+      });
+
       document.getElementById('btn-export-json').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `dalbam_tera_tennis_elo_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `달밤테라_테니스_백업_${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast('달밤(테라) 테니스 클럽 백업 파일(JSON)이 다운로드되었습니다.');
+        showToast('JSON 백업 파일이 다운로드되었습니다.');
       });
 
       document.getElementById('input-import-json').addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (evt) => {
+        reader.onload = (ev) => {
           try {
-            const parsed = JSON.parse(evt.target.result);
+            const parsed = JSON.parse(ev.target.result);
             if (parsed && Array.isArray(parsed.members) && Array.isArray(parsed.sessions)) {
               appState = parsed;
-              if (!Array.isArray(appState.guests)) appState.guests = [];
               if (!Array.isArray(appState.courtNames) || appState.courtNames.length === 0) {
                 appState.courtNames = [...DEFAULT_COURT_NAMES];
               }
@@ -4849,9 +4901,9 @@
               renderAll();
               backupModal.classList.add('hidden');
               backupModal.classList.remove('flex');
-              showToast('백업 데이터를 성공적으로 복원했습니다!');
+              showToast('백업 데이터가 성공적으로 복원되었습니다!');
             } else {
-              showToast('올바른 클럽 백업 파일 형식이 아닙니다.');
+              showToast('올바른 클럽 백업 파일이 아닙니다.');
             }
           } catch (err) {
             showToast('파일을 읽는 중 오류가 발생했습니다.');
@@ -4863,65 +4915,51 @@
 
       document.getElementById('btn-reset-demo-data').addEventListener('click', () => {
         appState = createInitialDemoData();
+        activeRankSubtab = 'daily';
+        switchRankSubtab('daily');
         saveAppState();
         renderAll();
         backupModal.classList.add('hidden');
         backupModal.classList.remove('flex');
-        showToast('초기 샘플 데이터로 복원되었습니다.');
+        switchBottomTab('sessions');
+        showToast('초기 샘플 데이터(12명·2개 일정)로 복원되었습니다.');
+      });
+
+      document.getElementById('btn-copy-current-rank').addEventListener('click', () => {
+        if (activeRankSubtab === 'daily') {
+          copyTextSafe(buildDailyShareText(), '당일 모임 순위표가 복사되었습니다.');
+        } else {
+          copyTextSafe(buildClubShareText(), '클럽 전체 누적 랭킹이 복사되었습니다.');
+        }
+      });
+
+      [scoreModal = document.getElementById('score-modal'), document.getElementById('manual-match-modal'), newSessionModal, shareModal, backupModal].forEach((m) => {
+        m.addEventListener('click', (e) => {
+          if (e.target === m) {
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+          }
+        });
       });
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', () => {
       loadAppState();
-      const openedFromLink = loadSharedSessionFromUrl();
-      (appState.sessions || []).forEach((s) => syncSessionAttendeesFromMatches(s, false));
-      autoAssignGradesByClubRanking(false);
-      saveAppState();
+      const openedFromShareLink = loadSharedSessionFromUrl();
       initNewSessionSelectors();
       initEvents();
-
-      document.getElementById('btn-toggle-admin-mode')?.addEventListener('click', toggleAdminMode);
-
-      document.getElementById('btn-save-admin-pin')?.addEventListener('click', () => {
-        const pinInput = document.getElementById('input-new-admin-pin');
-        const nextPin = pinInput ? pinInput.value.trim() : '';
-        if (nextPin.length < 4) {
-          showToast('비밀번호는 4자리 이상으로 입력해주세요.');
-          return;
-        }
-        localStorage.setItem(ADMIN_PIN_STORAGE_KEY, nextPin);
-        pinInput.value = '';
-        showToast('관리자 비밀번호가 변경되었습니다.');
-      });
-
-      document.getElementById('btn-save-firebase-config')?.addEventListener('click', () => {
-        const raw = document.getElementById('input-firebase-config')?.value.trim() || '';
-        try {
-          const parsed = JSON.parse(raw);
-          if (!parsed.projectId || !parsed.apiKey) {
-            showToast('projectId와 apiKey가 포함된 올바른 Firebase 설정 JSON을 입력해주세요.');
-            return;
-          }
-          localStorage.setItem(FIREBASE_CFG_STORAGE_KEY, JSON.stringify(parsed));
-          initCloudSyncIfConfigured();
-          showToast('클라우드 DB 설정이 저장되었습니다!');
-        } catch (e) {
-          showToast('JSON 형식이 올바르지 않습니다. 중괄호 { ... } 전체를 붙여넣어 주세요.');
-        }
-      });
-
-      document.getElementById('btn-clear-firebase-config')?.addEventListener('click', () => {
-        localStorage.removeItem(FIREBASE_CFG_STORAGE_KEY);
-        firestoreDocRef = null;
-        const cfgArea = document.getElementById('input-firebase-config');
-        if (cfgArea) cfgArea.value = '';
-        initCloudSyncIfConfigured();
-        showToast('클라우드 DB 연결이 해제되었습니다.');
-      });
-
-      applyRolePermissions();
+      switchRankSubtab('daily');
+      renderAll();
       initCloudSyncIfConfigured();
-      switchBottomTab(openedFromLink ? 'matches' : 'sessions');
+      if (openedFromShareLink) {
+        switchBottomTab('matches');
+      } else {
+        switchBottomTab('sessions');
+      }
+      applyRolePermissions();
+      if (window.lucide) {
+        lucide.createIcons();
+      }
     });
   </script>
 </body>
