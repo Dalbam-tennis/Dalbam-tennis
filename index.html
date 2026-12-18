@@ -2959,10 +2959,10 @@
           backgroundColor: '#ffffff', scale: 2, useCORS: true,
           width: 1600, height: 1131, windowWidth: 1600, windowHeight: 1131,
         });
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95));
         if (!blob) throw new Error('이미지 변환 실패');
         const imageUrl = URL.createObjectURL(blob);
-        output.innerHTML = `<div class="bg-white border border-emerald-200 rounded-xl p-3 space-y-3"><p class="text-sm font-extrabold text-emerald-900">대진표 이미지가 만들어졌습니다.</p><img src="${imageUrl}" alt="A4 가로형 대진표 이미지" class="w-full h-auto rounded-lg border border-slate-200" /><a href="${imageUrl}" download="달밤테라_대진표_${String(session.date || '').replace(/[^0-9-]/g, '')}.png" class="w-full inline-flex justify-center items-center gap-2 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold">이미지 저장하기</a><p class="text-[11px] text-slate-500 text-center">저장한 이미지를 카카오톡 단체방에 공유하시면 됩니다.</p></div>`;
+        output.innerHTML = `<div class="bg-white border border-emerald-200 rounded-xl p-3 space-y-3"><p class="text-sm font-extrabold text-emerald-900">대진표 이미지가 만들어졌습니다.</p><img src="${imageUrl}" alt="A4 가로형 대진표 이미지" class="w-full h-auto rounded-lg border border-slate-200" /><a href="${imageUrl}" download="달밤테라_대진표_${String(session.date || '').replace(/[^0-9-]/g, '')}.jpg" class="w-full inline-flex justify-center items-center gap-2 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold">이미지 저장하기</a><p class="text-[11px] text-slate-500 text-center">저장한 이미지를 카카오톡 단체방에 공유하시면 됩니다.</p></div>`;
         output.classList.remove('hidden');
         output.scrollIntoView({ behavior: 'smooth', block: 'start' });
         showToast('참고 이미지 형태로 대진표가 생성되었습니다.');
