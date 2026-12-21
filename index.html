@@ -2696,13 +2696,24 @@
         return m ? Number(m[1]) : 0;
       };
 
+      const getStartMinutes = (session) => {
+        const slot = String(session?.timeSlot || '00:00 ~ 00:00');
+        const match = slot.match(/(\d{1,2}):(\d{2})/);
+        return match ? Number(match[1]) * 60 + Number(match[2]) : 0;
+      };
+
       const descSort = (a, b) => {
-        const timeA = getCreatedTimestamp(a);
-        const timeB = getCreatedTimestamp(b);
-        if (timeA !== timeB) return timeB - timeA; // 최근 생성된 일정이 위쪽
         const dateA = String(a?.date || '');
         const dateB = String(b?.date || '');
-        if (dateA !== dateB) return dateB.localeCompare(dateA); // 날짜 최신순
+        if (dateA !== dateB) return dateB.localeCompare(dateA); // 1순위: 날짜 내림차순 (31일이 위쪽)
+
+        const startDiff = getStartMinutes(b) - getStartMinutes(a);
+        if (startDiff !== 0) return startDiff; // 2순위: 같은 날짜면 늦은 시간대가 위쪽
+
+        const timeA = getCreatedTimestamp(a);
+        const timeB = getCreatedTimestamp(b);
+        if (timeA !== timeB) return timeB - timeA; // 3순위: 최근 생성순
+
         return String(b?.id || '').localeCompare(String(a?.id || ''));
       };
 
