@@ -3943,10 +3943,24 @@
         placeholder.textContent = '회원 선택';
         sel.appendChild(placeholder);
 
-        session.attendeeIds.forEach((mid, attendeeIndex) => {
+        // 참석자 목록을 이름의 한글 초성 기준 내림차순으로 정렬
+        const sortedAttendees = session.attendeeIds
+          .map((mid, attendeeIndex) => ({
+            mid,
+            attendeeIndex,
+            member: getMemberById(mid)
+          }))
+          .filter((item) => item.member)
+          .sort((a, b) => {
+            const aInitials = getKoreanChosung(a.member.name || '');
+            const bInitials = getKoreanChosung(b.member.name || '');
+            const initialOrder = bInitials.localeCompare(aInitials, 'ko');
+            if (initialOrder !== 0) return initialOrder;
+            return (b.member.name || '').localeCompare(a.member.name || '', 'ko');
+          });
+
+        sortedAttendees.forEach(({ mid, attendeeIndex, member }) => {
           if (takenByOthers.has(mid) && mid !== ownValue) return;
-          const member = getMemberById(mid);
-          if (!member) return;
           const opt = document.createElement('option');
           opt.value = mid;
           opt.textContent = `${attendeeIndex + 1}번 · ${member.name} (${member.isGuest ? '게스트' : `${member.gender}·${member.grade}`})`;
