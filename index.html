@@ -3954,7 +3954,7 @@
           .sort((a, b) => {
             const aInitials = getKoreanChosung(a.member.name || '');
             const bInitials = getKoreanChosung(b.member.name || '');
-            const initialOrder = bInitials.localeCompare(aInitials, 'ko');
+            const initialOrder = aInitials.localeCompare(bInitials, 'ko');
             if (initialOrder !== 0) return initialOrder;
             return (b.member.name || '').localeCompare(a.member.name || '', 'ko');
           });
