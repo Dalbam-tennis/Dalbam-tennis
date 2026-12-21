@@ -2931,7 +2931,8 @@
         board.style.cssText = 'flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;';
         const courtGap = courts.length >= 5 ? 6 : courts.length >= 3 ? 9 : 14;
         const gameColWidth = courts.length >= 5 ? 52 : 64;
-        const cols = `${gameColWidth}px repeat(${Math.max(courts.length, 1)},minmax(0,1fr))`;
+        const restColWidth = 190;
+        const cols = `${gameColWidth}px repeat(${Math.max(courts.length, 1)},minmax(0,1fr)) ${restColWidth}px`;
         const header = document.createElement('div');
         header.style.cssText = `display:grid;grid-template-columns:${cols};gap:${courtGap}px;align-items:center;flex:none;`;
         const gameLabel = document.createElement('div');
@@ -2944,12 +2945,16 @@
           cell.style.cssText = 'height:60px;border-radius:14px;background:#1e2d50;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;';
           header.appendChild(cell);
         });
+        const restHeader = document.createElement('div');
+        restHeader.textContent = '휴식';
+        restHeader.style.cssText = 'height:60px;border-radius:14px;background:#fff3d6;color:#92400e;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;border:2px solid #fbbf24;';
+        header.appendChild(restHeader);
         board.appendChild(header);
 
         const rows = document.createElement('div');
         const rowGap = rounds.length > 6 ? 6 : 8;
         rows.style.cssText = `flex:1;min-height:0;display:grid;grid-template-rows:repeat(${rounds.length},minmax(0,1fr));gap:${rowGap}px;`;
-        const nameFont = courts.length >= 5 ? 21 : courts.length >= 4 ? 23 : rounds.length > 6 ? 23 : rounds.length > 4 ? 27 : 32;
+        const nameFont = courts.length >= 5 ? 24 : courts.length >= 3 ? 27 : rounds.length > 6 ? 25 : rounds.length > 4 ? 29 : 34;
         rounds.forEach((round, roundIndex) => {
           const row = document.createElement('div');
           row.style.cssText = `display:grid;grid-template-columns:${cols};gap:${courtGap}px;align-items:stretch;min-height:0;`;
@@ -2968,12 +2973,6 @@
           roundLabel.textContent = String(roundIndex + 1);
           roundLabel.style.cssText = 'font-size:30px;line-height:1;font-weight:900;';
           number.appendChild(roundLabel);
-          if (restingNames.length) {
-            const restLabel = document.createElement('span');
-            restLabel.textContent = `휴식\n${restingNames.join(' · ')}`;
-            restLabel.style.cssText = 'max-width:100%;font-size:12px;line-height:1.25;font-weight:800;color:#b45309;white-space:pre-wrap;overflow-wrap:anywhere;';
-            number.appendChild(restLabel);
-          }
           row.appendChild(number);
 
           courts.forEach((court, courtIndex) => {
@@ -3006,13 +3005,13 @@
                   (names.length ? names : ['선수 미정']).forEach((playerName) => {
                     const label = document.createElement('span');
                     label.textContent = playerName;
-                    label.style.cssText = `max-width:100%;font-size:${courts.length >= 5 ? 17 : 19}px;line-height:1.12;font-weight:900;color:#111827;white-space:nowrap;text-align:${isLeft ? 'right' : 'left'};`;
+                    label.style.cssText = `max-width:100%;font-size:${courts.length >= 5 ? 22 : 25}px;line-height:1.16;font-weight:900;color:#111827;white-space:nowrap;text-align:${isLeft ? 'right' : 'left'};`;
                     side.appendChild(label);
                   });
                   if (score !== '' && score != null) {
                     const scoreEl = document.createElement('span');
                     scoreEl.textContent = String(score);
-                    scoreEl.style.cssText = 'font-size:17px;font-weight:900;color:#1e293b;line-height:1.1;';
+                    scoreEl.style.cssText = 'font-size:21px;font-weight:900;color:#1e293b;line-height:1.1;';
                     side.appendChild(scoreEl);
                   }
                 } else {
@@ -3041,6 +3040,22 @@
             }
             row.appendChild(card);
           });
+          const restCell = document.createElement('div');
+          restCell.style.cssText = 'min-width:0;min-height:0;box-sizing:border-box;border:2px solid #fbbf24;border-radius:15px;background:#fffbeb;padding:8px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;';
+          if (restingNames.length) {
+            restingNames.forEach((playerName) => {
+              const restName = document.createElement('span');
+              restName.textContent = playerName;
+              restName.style.cssText = `font-size:${courts.length >= 5 ? 19 : 22}px;line-height:1.15;font-weight:900;color:#92400e;white-space:nowrap;`;
+              restCell.appendChild(restName);
+            });
+          } else {
+            const noRest = document.createElement('span');
+            noRest.textContent = '없음';
+            noRest.style.cssText = 'font-size:20px;font-weight:700;color:#a8a29e;';
+            restCell.appendChild(noRest);
+          }
+          row.appendChild(restCell);
           rows.appendChild(row);
         });
         board.appendChild(rows);
