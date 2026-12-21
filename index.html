@@ -7,6 +7,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>달밤(테라) 테니스 클럽 · KDK 대진 & 누적 랭킹</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="달밤테니스클럽" />
+  <meta property="og:title" content="달밤테니스클럽 당일 일정" />
+  <meta property="og:description" content="달밤테니스클럽의 당일 일정과 대진표를 확인하세요." />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -3195,6 +3199,20 @@
       dropdownGrid.appendChild(createColumn('여자', femaleMembers, 'bg-rose-50 text-rose-800 border border-rose-100'));
     }
 
+    function updateSessionShareMetadata(session) {
+      if (!session) return;
+      const title = session.title || '정기 모임';
+      const dateLabel = formatSessionDateWithWeekday(session.date || '');
+      const shareTitle = `달밤테니스 대진표 ${dateLabel} · ${title}`;
+      document.title = shareTitle;
+      const setMeta = (selector, value) => {
+        const el = document.querySelector(selector);
+        if (el) el.setAttribute('content', value);
+      };
+      setMeta('meta[property="og:title"]', shareTitle);
+      setMeta('meta[property="og:description"]', `${session.courtName || '달밤테라 코트'} · ${session.timeSlot || ''} 당일 일정 및 대진표`);
+    }
+
     function renderMatchesView() {
       const session = getActiveSession();
       const listContainer = document.getElementById('matches-list-container');
@@ -3207,6 +3225,7 @@
       document.getElementById('session-court-info-badge').textContent = `${session.courtName || '달밤테라 코트'} · ${session.courtNo || '1, 2코트'}`;
       document.getElementById('session-time-badge').textContent = session.timeSlot || '19:00 ~ 22:00';
       document.getElementById('session-title-badge').textContent = session.title || '정기 모임';
+      updateSessionShareMetadata(session);
       document.getElementById('session-attendee-count-pill').textContent = `참석 ${session.attendeeIds.length} / 50명`;
       document.getElementById('input-court-count').value = String(session.courts || 2);
       document.getElementById('input-games-per-player').value = String(session.gamesPerPlayer || 4);
@@ -4510,7 +4529,10 @@
       const baseUrl = window.location.href.split('?')[0].split('#')[0];
       const hasCloud = Boolean(firestoreDocRef || (DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.projectId));
 
-      let link = `${baseUrl}?session=${encodeURIComponent(session.id)}`;
+      const dateLabel = formatSessionDateWithWeekday(session.date || '');
+      const shareTitle = `달밤테니스 대진표 ${dateLabel} · ${session.title || '정기 모임'}`;
+      const shareDescription = `${session.courtName || '달밤테라 코트'} · ${session.timeSlot || ''}`;
+      let link = `${baseUrl}?session=${encodeURIComponent(session.id)}&share_title=${encodeURIComponent(shareTitle)}`;
       if (!hasCloud) {
         const payload = {
           session,
@@ -4520,7 +4542,8 @@
         link += `#shared-session=${encodeURIComponent(JSON.stringify(payload))}`;
       }
 
-      copyTextSafe(link, '당일 일정 참석·결과입력 링크가 복사되었습니다! 카톡방에 붙여넣으세요.');
+      const shareText = `🎾 ${shareTitle}\n📍 ${shareDescription}\n당일 일정 바로가기\n${link}`;
+      copyTextSafe(shareText, '일정 제목·장소·시간·링크가 복사되었습니다. 카톡방에 붙여넣으세요.');
       if (window.location.protocol === 'file:') {
         showToast('웹 호스팅(Netlify/GitHub Pages 등)에 올린 주소로 공유해야 다른 회원 폰에서 열립니다.');
       }
