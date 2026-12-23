@@ -1734,17 +1734,16 @@
         await new Promise((r) => setTimeout(r, 250));
 
         const canvas = await window.html2canvas(exportRoot, { backgroundColor: '#ffffff', scale: 2, useCORS: true, width: 1600, height: 1131 });
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
         const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.92));
-        if (!blob) throw new Error('이미지 변환 실패');
-        if (window.__dalbamLastMatchImage?.url) { try { URL.revokeObjectURL(window.__dalbamLastMatchImage.url); } catch (_) {} }
-        const imageUrl = URL.createObjectURL(blob);
+        if (!blob || !dataUrl) throw new Error('이미지 변환 실패');
         const imageFilename = `dalbam_match_${String(session.date || '').replace(/[^0-9-]/g, '')}.jpg`;
-        window.__dalbamLastMatchImage = { blob, filename: imageFilename, url: imageUrl };
+        window.__dalbamLastMatchImage = { blob, filename: imageFilename, url: dataUrl };
 
         output.innerHTML = `
           <div class="bg-white border border-emerald-200 rounded-xl p-3 space-y-3">
             <p class="text-sm font-extrabold text-emerald-900">대진표 이미지가 만들어졌습니다.</p>
-            <img src="${imageUrl}" alt="A4 가로형 대진표 이미지" class="w-full h-auto rounded-lg border border-slate-200" style="-webkit-touch-callout:default;" />
+            <img src="${dataUrl}" alt="A4 가로형 대진표 이미지" class="w-full h-auto rounded-lg border border-slate-200" style="-webkit-touch-callout:default;" />
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button type="button" id="btn-save-match-image" class="w-full inline-flex justify-center items-center gap-2 py-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold"><i data-lucide="image-down" class="w-4 h-4"></i> 갤러리에 저장</button>
               <button type="button" id="btn-share-match-image" class="w-full inline-flex justify-center items-center gap-2 py-3 rounded-lg bg-[#FEE500] hover:bg-[#F5D900] text-[#191919] text-sm font-bold"><i data-lucide="message-circle" class="w-4 h-4"></i> 카카오톡으로 공유</button>
@@ -1754,13 +1753,17 @@
 
         const isKakaoInApp = /KAKAOTALK/i.test(navigator.userAgent || '');
         const triggerLocalDownload = () => {
-          const a = document.createElement('a'); a.href = imageUrl; a.download = imageFilename;
-          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = imageFilename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
         };
 
         document.getElementById('btn-save-match-image').addEventListener('click', async () => {
           if (isKakaoInApp) {
-            openMatchSaveModal(imageUrl, imageFilename);
+            openMatchSaveModal(dataUrl, imageFilename);
             return;
           }
           try {
@@ -1786,7 +1789,7 @@
               }
             }
           } catch (_) {}
-          openMatchSaveModal(imageUrl, imageFilename);
+          openMatchSaveModal(dataUrl, imageFilename);
           showToast('이미지를 길게 눌러 저장한 뒤 카톡 채팅방에 올려주세요.');
         });
 
