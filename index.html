@@ -20,7 +20,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Kakao JavaScript SDK는 공유 버튼을 누를 때 동적으로 로드합니다. -->
+  <!-- Kakao JavaScript SDK: 카카오 공식 문서의 정적 로딩 방식 -->
+  <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js"
+    integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj"
+    crossorigin="anonymous"></script>
   <!-- 대진표 이미지 저장 -->
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
@@ -4522,46 +4525,16 @@
     }
 
     const KAKAO_JAVASCRIPT_KEY = '16b3000f49ce1612be4779dd496da7f9';
-    let kakaoSdkLoadingPromise = null;
 
     async function ensureKakaoShareSdk() {
-      // 이미 정상 로드된 SDK가 있으면 재사용합니다.
-      if (window.Kakao && window.Kakao.Share && typeof window.Kakao.Share.sendDefault === 'function') {
-        return window.Kakao;
+      // 정적 script 태그가 문서 head에서 먼저 실행되므로, API 준비 여부만 확인합니다.
+      const sdk = window.Kakao;
+      if (!sdk) throw new Error('Kakao SDK 전역 객체가 생성되지 않았습니다.');
+      if (!sdk.Share || typeof sdk.Share.sendDefault !== 'function') {
+        const version = sdk.VERSION || '버전 확인 불가';
+        throw new Error(`Kakao SDK ${version}: Share.sendDefault API가 없습니다.`);
       }
-      if (kakaoSdkLoadingPromise) return kakaoSdkLoadingPromise;
-
-      kakaoSdkLoadingPromise = new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js';
-        script.async = true;
-        script.crossOrigin = 'anonymous';
-
-        const timeoutId = window.setTimeout(() => {
-          script.onload = null;
-          script.onerror = null;
-          reject(new Error('Kakao SDK load timeout (15 seconds)'));
-        }, 15000);
-
-        script.onload = () => {
-          window.clearTimeout(timeoutId);
-          if (window.Kakao && window.Kakao.Share && typeof window.Kakao.Share.sendDefault === 'function') {
-            resolve(window.Kakao);
-          } else {
-            reject(new Error('SDK loaded but Kakao.Share.sendDefault is unavailable'));
-          }
-        };
-        script.onerror = () => {
-          window.clearTimeout(timeoutId);
-          reject(new Error('Kakao CDN script request failed'));
-        };
-        document.head.appendChild(script);
-      }).catch((error) => {
-        kakaoSdkLoadingPromise = null;
-        throw error;
-      });
-
-      return kakaoSdkLoadingPromise;
+      return sdk;
     }
 
     async function createTodaySessionShareLink() {
@@ -4619,8 +4592,10 @@
         const message = String(error && (error.message || error.code) || '');
         if (message.includes('CDN script request failed') || message.includes('load timeout')) {
           showToast('카카오 SDK 파일을 불러오지 못했습니다. 네트워크 또는 브라우저의 콘텐츠 차단을 확인해 주세요.');
-        } else if (message.includes('sendDefault is unavailable')) {
-          showToast('카카오 SDK는 열렸지만 공유 기능을 찾지 못했습니다. 페이지를 새로고침해 주세요.');
+        } else if (message.includes('Share.sendDefault API가 없습니다')) {
+          showToast('카카오 SDK는 실행됐지만 공유 모듈이 없습니다. SDK 버전과 로딩 상태를 확인해야 합니다.');
+        } else if (message.includes('전역 객체가 생성되지 않았습니다')) {
+          showToast('카카오 SDK 스크립트는 내려받았지만 실행되지 않았습니다. 브라우저의 스크립트 차단 여부를 확인해 주세요.');
         } else {
           showToast('카카오톡 공유 오류: ' + (message || '초기화 또는 도메인 설정을 확인해 주세요.'));
         }
