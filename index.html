@@ -3133,7 +3133,9 @@
           link.click();
           document.body.removeChild(link);
         };
+        const isKakaoInApp = /KAKAOTALK/i.test(navigator.userAgent || '');
         const tryNativeFileShare = async () => {
+          if (isKakaoInApp) return false;
           if (typeof File === 'undefined' || !navigator.canShare || !navigator.share) return false;
           const file = new File([blob], imageFilename, { type: 'image/jpeg' });
           if (!navigator.canShare({ files: [file] })) return false;
@@ -3151,14 +3153,19 @@
           hostedImageUrlPromise = (async () => {
             const app = window.__dalbamFirebaseApp;
             const cfg = window.__dalbamFirebaseConfig || DEFAULT_FIREBASE_CONFIG;
-            if (!app) throw new Error('클라우드 연결이 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.');
+            if (!app) throw new Error('클라우드 연결이 아직 준비되지 않았습니다.');
             const { getStorage, ref, uploadBytes, getDownloadURL } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js');
-            const storage = getStorage(app);
+            const bucketUrl = cfg && cfg.storageBucket ? `gs://${cfg.storageBucket}` : undefined;
+            const storage = bucketUrl ? getStorage(app, bucketUrl) : getStorage(app);
             const safeDate = String(session.date || 'match').replace(/[^0-9-]/g, '');
             const objectRef = ref(storage, `dalbam-match-images/${safeDate}_${Date.now()}.jpg`);
             await uploadBytes(objectRef, blob, { contentType: 'image/jpeg', cacheControl: 'public,max-age=86400' });
             return await getDownloadURL(objectRef);
-          })().catch((err) => { hostedImageUrlPromise = null; throw err; });
+          })().catch((err) => {
+            hostedImageUrlPromise = null;
+            console.error('[uploadMatchImage]', err?.code || '', err?.message || err);
+            throw err;
+          });
           return hostedImageUrlPromise;
         };
         saveButton.addEventListener('click', async () => {
@@ -3169,11 +3176,14 @@
             const url = await uploadMatchImage();
             const imageTab = window.open(url, '_blank');
             if (!imageTab) triggerLocalDownload();
-            showToast('이미지가 열리면 메뉴에서 다운로드 또는 사진 저장을 선택해 주세요.');
+            showToast('이미지가 열리면 다운로드 또는 사진 저장을 선택해 주세요.');
           } catch (err) {
-            console.error('대진표 이미지 업로드 실패, 로컬 저장으로 전환:', err);
             triggerLocalDownload();
-            showToast('클라우드 업로드가 실패해 기기 다운로드로 저장했습니다.');
+            if (isKakaoInApp) {
+              showToast('다운로드 완료! 카톡 우측 상단 메뉴에서 외부 브라우저로 열면 갤러리 저장이 쉽습니다.');
+            } else {
+              showToast('이미지를 기기에 다운로드했습니다. 갤러리/다운로드 폴더를 확인해 주세요.');
+            }
           } finally {
             saveButton.disabled = false;
             saveButton.innerText = oldText;
@@ -3205,7 +3215,7 @@
                         { title: '달밤테니스 일정 열기', link: { webUrl: pageUrl, mobileWebUrl: pageUrl } }]
             });
           } catch (err) {
-            console.error('대진표 카카오 공유 실패, 파일 공유 폴백 시도:', err);
+            console.error('대진표 카카오 공유 실패, 폴백 시도:', err);
             try {
               const shared = await tryNativeFileShare();
               if (shared) {
@@ -3214,7 +3224,7 @@
               }
             } catch (_) {}
             triggerLocalDownload();
-            showToast('카카오 이미지 공유에 실패해 이미지를 내려받았습니다. 카톡에서 직접 첨부해 주세요.');
+            showToast('다운로드 완료! 채팅방 [+] → 사진에서 방금 받은 이미지를 선택해 주세요.');
           } finally {
             shareButton.disabled = false;
             shareButton.innerText = oldText;
