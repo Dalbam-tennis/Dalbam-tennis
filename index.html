@@ -1744,9 +1744,8 @@
           <div class="bg-white border border-emerald-200 rounded-xl p-3 space-y-3">
             <p class="text-sm font-extrabold text-emerald-900">대진표 이미지가 만들어졌습니다.</p>
             <img src="${dataUrl}" alt="A4 가로형 대진표 이미지" class="w-full h-auto rounded-lg border border-slate-200" style="-webkit-touch-callout:default;" />
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 gap-2">
               <button type="button" id="btn-save-match-image" class="w-full inline-flex justify-center items-center gap-2 py-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold"><i data-lucide="image-down" class="w-4 h-4"></i> 갤러리에 저장</button>
-              <button type="button" id="btn-share-match-image" class="w-full inline-flex justify-center items-center gap-2 py-3 rounded-lg bg-[#FEE500] hover:bg-[#F5D900] text-[#191919] text-sm font-bold"><i data-lucide="message-circle" class="w-4 h-4"></i> 카카오톡으로 공유</button>
             </div>
             <p class="text-[11px] text-slate-500 text-center">카카오톡 인앱 브라우저에서는 ‘길게 눌러 저장’ 팝업이 자동으로 열립니다.</p>
           </div>`;
@@ -1777,20 +1776,6 @@
           } catch (_) {}
           triggerLocalDownload();
           showToast('이미지를 기기에 다운로드했습니다.');
-        });
-
-        document.getElementById('btn-share-match-image').addEventListener('click', async () => {
-          try {
-            if (!isKakaoInApp && typeof File !== 'undefined' && navigator.canShare && navigator.share) {
-              const file = new File([blob], imageFilename, { type: 'image/jpeg' });
-              if (navigator.canShare({ files: [file] })) {
-                await navigator.share({ title: `달밤테니스 대진표 ${session.date || ''}`, files: [file] });
-                return;
-              }
-            }
-          } catch (_) {}
-          openMatchSaveModal(dataUrl, imageFilename);
-          showToast('이미지를 길게 눌러 저장한 뒤 카톡 채팅방에 올려주세요.');
         });
 
         output.classList.remove('hidden');
