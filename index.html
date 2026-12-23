@@ -3115,13 +3115,34 @@
         });
         const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
         if (!blob) throw new Error('이미지 변환 실패');
+        if (window.__dalbamLastMatchImage?.url) {
+          try { URL.revokeObjectURL(window.__dalbamLastMatchImage.url); } catch (_) {}
+        }
         const imageUrl = URL.createObjectURL(blob);
         const imageFilename = `dalbam_match_${String(session.date || '').replace(/[^0-9-]/g, '')}.jpg`;
         // 마지막으로 만든 이미지 파일을 저장/공유 버튼에서 함께 사용합니다.
         window.__dalbamLastMatchImage = { blob, filename: imageFilename, url: imageUrl };
-        output.innerHTML = `<div class="bg-white border border-emerald-200 rounded-xl p-3 space-y-3"><p class="text-sm font-extrabold text-emerald-900">대진표 이미지가 만들어졌습니다.</p><img src="${imageUrl}" alt="A4 가로형 대진표 이미지" class="w-full h-auto rounded-lg border border-slate-200" /><div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><button type="button" id="btn-save-match-image" class="w-full inline-flex justify-center items-center gap-2 py-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold"><i data-lucide="image-down" class="w-4 h-4"></i> 갤러리에 저장</button><button type="button" id="btn-share-match-image" class="w-full inline-flex justify-center items-center gap-2 py-3 rounded-lg bg-[#FEE500] hover:bg-[#F5D900] text-[#191919] text-sm font-bold"><i data-lucide="message-circle" class="w-4 h-4"></i> 카카오톡으로 공유</button></div><p class="text-[11px] text-slate-500 text-center">이미지를 안전하게 업로드한 뒤 사진 저장 또는 카카오톡 공유를 진행합니다.</p></div>`;
+        output.innerHTML = `<div class="bg-white border border-emerald-200 rounded-xl p-3 space-y-3"><p class="text-sm font-extrabold text-emerald-900">대진표 이미지가 만들어졌습니다.</p><img src="${imageUrl}" alt="A4 가로형 대진표 이미지" class="w-full h-auto rounded-lg border border-slate-200" /><div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><button type="button" id="btn-save-match-image" class="w-full inline-flex justify-center items-center gap-2 py-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold"><i data-lucide="image-down" class="w-4 h-4"></i> 갤러리에 저장</button><button type="button" id="btn-share-match-image" class="w-full inline-flex justify-center items-center gap-2 py-3 rounded-lg bg-[#FEE500] hover:bg-[#F5D900] text-[#191919] text-sm font-bold"><i data-lucide="message-circle" class="w-4 h-4"></i> 카카오톡으로 공유</button></div><p class="text-[11px] text-slate-500 text-center">클라우드 업로드 실패 시 기기 다운로드 및 기본 공유 시트로 자동 전환됩니다.</p></div>`;
         const saveButton = document.getElementById('btn-save-match-image');
         const shareButton = document.getElementById('btn-share-match-image');
+        const triggerLocalDownload = () => {
+          const link = document.createElement('a');
+          link.href = imageUrl;
+          link.download = imageFilename;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        };
+        const tryNativeFileShare = async () => {
+          if (typeof File === 'undefined' || !navigator.canShare || !navigator.share) return false;
+          const file = new File([blob], imageFilename, { type: 'image/jpeg' });
+          if (!navigator.canShare({ files: [file] })) return false;
+          await navigator.share({
+            title: `달밤테니스 대진표 ${session.date || ''}`,
+            files: [file],
+          });
+          return true;
+        };
         // 이미지 파일 공유 API가 차단되는 인앱 브라우저를 위해 Firebase Storage에
         // 임시 공개 이미지를 올린 뒤 원격 이미지 URL로 저장/카카오 공유를 진행합니다.
         let hostedImageUrlPromise = null;
@@ -3140,32 +3161,19 @@
           })().catch((err) => { hostedImageUrlPromise = null; throw err; });
           return hostedImageUrlPromise;
         };
-        const openHostedImage = (tab, url) => {
-          // 클릭 순간에 탭을 먼저 열어 비동기 업로드 뒤 팝업 차단을 피합니다.
-          if (tab && !tab.closed) tab.location.href = url;
-          else showToast('이미지 탭이 차단되었습니다. 브라우저의 팝업 허용 여부를 확인해 주세요.');
-        };
         saveButton.addEventListener('click', async () => {
-          const imageTab = window.open('about:blank', '_blank');
-          if (imageTab) {
-            try { imageTab.document.write('<meta name="viewport" content="width=device-width,initial-scale=1"><p style="font-family:sans-serif;padding:24px">대진표 이미지를 준비하고 있습니다...</p>'); } catch (_) {}
-          }
           saveButton.disabled = true;
           const oldText = saveButton.innerText;
           saveButton.innerText = '이미지 준비 중...';
           try {
             const url = await uploadMatchImage();
-            openHostedImage(imageTab, url);
+            const imageTab = window.open(url, '_blank');
+            if (!imageTab) triggerLocalDownload();
             showToast('이미지가 열리면 메뉴에서 다운로드 또는 사진 저장을 선택해 주세요.');
           } catch (err) {
-            if (imageTab && !imageTab.closed) imageTab.close();
-            console.error('대진표 이미지 업로드 실패:', err);
-            const msg = String(err?.code || err?.message || '');
-            if (msg.includes('storage/unauthorized') || msg.includes('storage/unauthenticated') || msg.includes('permission')) {
-              showToast('이미지 저장 권한이 Firebase Storage에서 차단됐습니다. 저장 규칙 설정이 필요합니다.');
-            } else {
-              showToast('이미지를 저장할 준비를 하지 못했습니다. 클라우드 연결을 확인해 주세요.');
-            }
+            console.error('대진표 이미지 업로드 실패, 로컬 저장으로 전환:', err);
+            triggerLocalDownload();
+            showToast('클라우드 업로드가 실패해 기기 다운로드로 저장했습니다.');
           } finally {
             saveButton.disabled = false;
             saveButton.innerText = oldText;
@@ -3176,7 +3184,7 @@
           const oldText = shareButton.innerText;
           shareButton.innerText = '공유 준비 중...';
           try {
-            const imageUrl = await uploadMatchImage();
+            const imageUrlHosted = await uploadMatchImage();
             const KakaoSDK = await ensureKakaoShareSdk();
             if (!KakaoSDK.isInitialized()) KakaoSDK.init(KAKAO_JAVASCRIPT_KEY);
             if (!KakaoSDK.Share || typeof KakaoSDK.Share.sendDefault !== 'function') {
@@ -3190,20 +3198,23 @@
               content: {
                 title,
                 description: `${session.courtName || '달밤테니스'} · ${session.timeSlot || ''}`,
-                imageUrl,
-                link: { webUrl: imageUrl, mobileWebUrl: imageUrl }
+                imageUrl: imageUrlHosted,
+                link: { webUrl: imageUrlHosted, mobileWebUrl: imageUrlHosted }
               },
-              buttons: [{ title: '대진표 이미지 보기', link: { webUrl: imageUrl, mobileWebUrl: imageUrl } },
+              buttons: [{ title: '대진표 이미지 보기', link: { webUrl: imageUrlHosted, mobileWebUrl: imageUrlHosted } },
                         { title: '달밤테니스 일정 열기', link: { webUrl: pageUrl, mobileWebUrl: pageUrl } }]
             });
           } catch (err) {
-            console.error('대진표 카카오 공유 실패:', err);
-            const msg = String(err?.code || err?.message || '');
-            if (msg.includes('storage/unauthorized') || msg.includes('permission')) {
-              showToast('Firebase Storage 업로드 권한이 없어 공유할 수 없습니다. 저장 규칙 설정이 필요합니다.');
-            } else {
-              showToast('이미지 공유 준비에 실패했습니다. 잠시 후 다시 시도해 주세요.');
-            }
+            console.error('대진표 카카오 공유 실패, 파일 공유 폴백 시도:', err);
+            try {
+              const shared = await tryNativeFileShare();
+              if (shared) {
+                showToast('기기 공유 시트로 이미지를 보냈습니다.');
+                return;
+              }
+            } catch (_) {}
+            triggerLocalDownload();
+            showToast('카카오 이미지 공유에 실패해 이미지를 내려받았습니다. 카톡에서 직접 첨부해 주세요.');
           } finally {
             shareButton.disabled = false;
             shareButton.innerText = oldText;
